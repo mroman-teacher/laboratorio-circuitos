@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laboratorio de circuitos UD3</title>
+<meta name="claude:search" content="Simulador de circuitos eléctricos de corriente continua para clase de FP Básica, en español. Se dibujan circuitos con pila, resistencia, lámpara, interruptor y cables usando símbolos normalizados UNE-EN 60617, y se mide con un polímetro virtual en V, A y Ω. Al pulsar Simular se ve la corriente circulando como puntos animados y un panel de ley de Ohm con deslizadores de tensión y resistencia. Incluye retos guiados que se corrigen solos, parecido a un laboratorio virtual tipo CircuitJS pero más sencillo.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef2f6,#0d1b29);--ink:light-dark(#12304a,#e6eef6);--board:light-dark(#ffffff,#132a40);--dot:light-dark(#b9c6d3,#35506b);--line:light-dark(#12304a,#e6eef6);--navy:#12304a;--acc:#f28c28;--ok:#1b8a4b;--bad:#c62828;--soft:light-dark(#dfe7ef,#1c3a55)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Arial,Helvetica,sans-serif;overflow-x:clip}
+header{background:var(--navy);color:#fff;padding:10px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+header h1{font-size:22px;line-height:1.1;margin:0}
+header h1 small{display:block;font-size:13px;font-weight:400;opacity:.8}
+.tabs{display:flex;gap:6px}
+.tabs button{background:transparent;color:#fff;border:2px solid #fff6;border-radius:22px;padding:8px 16px;font-size:16px;font-weight:700;min-height:44px;cursor:pointer}
+.tabs button[aria-pressed=true]{background:#fff;color:var(--navy);border-color:#fff}
+main{max-width:1240px;margin:0 auto;padding:12px;display:grid;grid-template-columns:110px minmax(0,1fr) 300px;gap:12px;align-items:start}
+#tools{display:flex;flex-direction:column;gap:6px;position:sticky;top:8px}
+#tools button,.btn{display:flex;flex-direction:column;align-items:center;gap:2px;background:var(--board);color:var(--ink);border:2px solid var(--soft);border-radius:10px;padding:6px 4px;font-size:13px;font-weight:700;min-height:44px;cursor:pointer;font-family:inherit}
+#tools button svg{width:46px;height:24px}
+#tools button[aria-pressed=true]{border-color:var(--acc);background:light-dark(#fff3e6,#3a2a14)}
+#tools .sep{height:6px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#stage{background:var(--board);border-radius:12px;padding:6px;box-shadow:0 1px 0 var(--soft)}
+#board{width:100%;height:auto;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
+#msg{margin:8px 4px 2px;font-size:17px;font-weight:700;min-height:26px}
+#warn{margin:0 4px 4px}
+.w-bad{background:var(--bad);color:#fff;border-radius:8px;padding:8px 12px;margin-top:6px;font-weight:700}
+aside{display:flex;flex-direction:column;gap:12px}
+.card{background:var(--board);border-radius:12px;padding:14px}
+.card h2{font-size:18px;margin:0 0 8px}
+.card p{margin:6px 0}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chip{background:var(--soft);color:var(--ink);border:0;border-radius:20px;padding:8px 12px;font-size:16px;min-height:44px;cursor:pointer;font-family:inherit;font-weight:700}
+.chip[aria-pressed=true]{background:var(--navy);color:#fff}
+.big{width:100%;justify-content:center;flex-direction:row;font-size:17px;padding:10px;min-height:48px}
+.prim{background:var(--navy);color:#fff;border-color:var(--navy)}
+.del{color:var(--bad)}
+label{display:block;font-weight:700;margin-top:8px}
+input[type=number]{font-size:18px;padding:8px;width:100%;border:2px solid var(--soft);border-radius:8px;background:var(--bg);color:var(--ink)}
+.read{background:var(--soft);border-radius:8px;padding:8px;margin-top:8px;font-size:15px}
+#insp{border-top:2px solid var(--soft);margin-top:8px;padding:8px 4px 2px}#insp:empty{display:none}#insp h2{font-size:18px;margin:0 0 4px}#insp .row .btn{flex-direction:row;gap:6px;font-size:16px;padding:8px 14px}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+#ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:2px 2px 8px}
+.power{flex-direction:row;gap:8px;font-size:18px;padding:8px 18px;border:0;background:var(--ok);color:#fff}
+.power.on{background:var(--bad)}
+.formula{font-size:26px;font-weight:700;text-align:center;margin:6px 0}
+.formula.num{font-size:20px}
+.cI{color:#e07b00}.cV{color:#c62828}.cR{color:#1565c0}
+.bar{height:14px;border-radius:7px;background:var(--soft);overflow:hidden;margin:2px 0 8px}.bar i{display:block;height:100%;border-radius:7px;transition:width .2s}
+input[type=range]{width:100%;height:44px;accent-color:var(--navy)}
+#retoCard{margin-bottom:6px;border:3px solid var(--acc)}
+.retos{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.st{display:inline-grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--soft);color:var(--ink);font-size:17px;font-weight:700;border:3px solid transparent;cursor:pointer;font-family:inherit}
+.st.done{background:var(--ok);color:#fff}.st[aria-pressed=true]{border-color:var(--acc)}
+#retoCard .row .btn{flex:1 1 160px}
+#enun{font-size:17px}
+#enun b{color:var(--acc)}
+.res{border-radius:8px;padding:10px 12px;margin-top:10px;font-weight:700;font-size:17px}
+.res.ok{background:var(--ok);color:#fff}.res.no{background:var(--bad);color:#fff}
+.hint{font-size:14px;opacity:.85}
+svg text{font-family:Arial,Helvetica,sans-serif}
+.g{stroke:var(--line);stroke-width:3;fill:none;stroke-linecap:round}
+.sel .g{stroke:var(--acc)}
+.hit{stroke:transparent;stroke-width:26;cursor:pointer}
+.nohit .hit{pointer-events:none}
+.lbl{fill:var(--ink);font-size:14px;font-weight:700}
+.dot{fill:var(--dot)}
+.jn{fill:var(--line)}
+@media(max-width:900px){
+ main{grid-template-columns:minmax(0,1fr);padding:8px}
+ #tools{flex-direction:row;overflow-x:auto;position:sticky;top:0;z-index:2;background:var(--bg);padding:4px 0}
+ #tools button{flex:none;width:76px}
+ #tools .sep{width:4px;height:auto}
+ #wrap{overflow-x:auto}#board{min-width:600px;touch-action:manipulation}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+ <h1>Laboratorio de circuitos<small>EEE · UD3 Magnitudes eléctricas y su medida</small></h1>
+ <nav class="tabs"><button id="tLibre" aria-pressed="true">Taller libre</button><button id="tRetos" aria-pressed="false">Retos</button></nav>
+</header>
+<main>
+ <div id="tools"></div>
+ <section id="stage">
+  <div class="card" id="retoCard" hidden></div>
+  <div id="ctrl"><button class="btn power" id="bPlay"></button><button class="chip" id="bDir"></button><button class="chip" id="bCol"></button></div>
+  <div id="wrap"><svg id="board" viewBox="0 0 640 440" aria-label="Placa para montar el circuito"></svg></div>
+  <div id="msg"></div>
+  <div id="warn"></div>
+  <div id="insp"></div>
+ </section>
+ <aside>
+  <div class="card" id="ohm" hidden></div>
+  <div class="card" id="help"><h2>Cómo se usa</h2><p>1. Elige un componente en la barra.</p><p>2. Toca <b>dos puntos</b> de la placa para colocarlo.</p><p>3. Une todo con <b>cables</b> hasta cerrar el circuito.</p><p>4. Con <b>Elegir</b>, toca un componente para cambiar sus valores o girarlo.</p><p>5. Pulsa <b>▶ Simular</b> y mira cómo circula la corriente.</p><p>6. <b>Polímetro</b>: V en paralelo, A en serie, Ω sin pila. Punta roja (+) al lado positivo.</p><p class="hint">Símbolos normalizados UNE-EN 60617.</p></div>
+ </aside>
+</main>
+<script>
+{
+const S=40,M=20,COLS=16,ROWS=11,RINT=0.1,FUSE=10,GW=1000;
+let playing=false,electrons=false,colors=false,flows=[];
+const $=id=>document.getElementById(id);
+const svg=$('board');
+const fmt=(n,d)=>n.toFixed(d).replace('.',',');
+const fV=v=>{const a=Math.abs(v);return fmt(v,a>=100?1:2)+' V'};
+const fI=i=>{const a=Math.abs(i);if(a<1){const m=i*1000,am=Math.abs(m);return fmt(m,am<10?2:am<100?1:0)+' mA'}return fmt(i,2)+' A'};
+const fR=r=>r>=1e6?fmt(r/1e6,2)+' MΩ':r>=1000?fmt(r/1000,r>=1e4?1:2)+' kΩ':fmt(r,r<10?2:r<100?1:0)+' Ω';
+const NAMES={wire:'Cable',bat:'Pila',R:'Resistencia',lamp:'Lámpara',sw:'Interruptor',meter:'Polímetro'};
+const PRE={R:'R',lamp:'L',bat:'G',sw:'S',meter:'P'};
+
+/* ---------- símbolos (UNE-EN 60617) ---------- */
+function body(e,L,r){
+ const c=L/2,res=r||{};
+ const ln=(a,b,cl)=>`<line class="g" x1="${a}" y1="0" x2="${b}" y2="0" ${cl||''}/>`;
+ switch(e.t){
+ case 'wire':return ln(0,L);
+ case 'R':return ln(0,c-20)+`<rect class="g" x="${c-20}" y="-8" width="40" height="16"/>`+ln(c+20,L);
+ case 'lamp':{const b=Math.min(res.b||0,1.3);
+  const o=b>0.03?Math.min(1,0.35+b):0;
+  return ln(0,c-14)+ln(c+14,L)+(o?`<circle cx="${c}" cy="0" r="${20+16*Math.min(b,1)}" fill="#ffd400" opacity="${0.55*o}"/><circle cx="${c}" cy="0" r="${30+20*Math.min(b,1)}" fill="#ffe680" opacity="${0.3*o}"/>`:'')+
+  `<circle class="g" cx="${c}" cy="0" r="14" style="fill:${o?`rgba(255,212,0,${o})`:'none'}"/>`+
+  `<line class="g" x1="${c-10}" y1="-10" x2="${c+10}" y2="10"/><line class="g" x1="${c-10}" y1="10" x2="${c+10}" y2="-10"/>`;}
+ case 'bat':return ln(0,c-5)+ln(c+5,L)+`<line class="g" x1="${c-5}" y1="-18" x2="${c-5}" y2="18"/><line class="g" style="stroke-width:7;stroke-linecap:butt" x1="${c+5}" y1="-9" x2="${c+5}" y2="9"/>`+
+  `<line class="g" style="stroke-width:2" x1="${c-20}" y1="-20" x2="${c-12}" y2="-20"/><line class="g" style="stroke-width:2" x1="${c-16}" y1="-24" x2="${c-16}" y2="-16"/>`;
+ case 'sw':return ln(0,c-18)+ln(c+18,L)+`<circle cx="${c-18}" cy="0" r="3.5" style="fill:var(--line)"/><circle cx="${c+18}" cy="0" r="3.5" style="fill:var(--line)"/>`+
+  `<line class="g" x1="${c-18}" y1="0" x2="${c+18}" y2="${e.on?0:-18}"/>`;
+ case 'meter':return `<line class="g" style="stroke:#d62828" x1="0" y1="0" x2="${c-16}" y2="0"/><line class="g" style="stroke:#222" x1="${c+16}" y1="0" x2="${L}" y2="0"/>`+
+  `<circle class="g" cx="${c}" cy="0" r="16" style="fill:var(--board)"/>`;
+ }
+}
+const icon=t=>{const e={t,on:false};return `<svg viewBox="-4 -14 88 28"><g>${t==='sel'?'<path d="M30 -12 L30 10 L36 4 L42 14 L46 12 L40 2 L48 2 Z" style="fill:var(--ink)"/>':t==='del'?'<path class="g" d="M28 -10 L52 10 M52 -10 L28 10" style="stroke:#c62828"/>':body(e,80)+(t==='meter'?'<text x="40" y="6" text-anchor="middle" class="lbl" font-size="16">V</text>':'')}</g></svg>`};
+
+/* ---------- estado ---------- */
+let mode='libre',tool='sel',pending=null,selId=null,undo=[],uid=1;
+const boards={libre:[]};
+try{const s=JSON.parse(localStorage.getItem('lab-eee-libre')||'null');if(Array.isArray(s))boards.libre=s}catch(e){}
+let done={};try{done=JSON.parse(localStorage.getItem('lab-eee-retos')||'{}')||{}}catch(e){}
+const els=()=>boards[mode];
+for(const e of boards.libre)uid=Math.max(uid,(e.id||0)+1);
+const save=()=>{if(mode==='libre')try{localStorage.setItem('lab-eee-libre',JSON.stringify(boards.libre))}catch(e){}};
+const push=()=>{undo.push(JSON.stringify(els()));if(undo.length>60)undo.shift()};
+const mk=(t,a,b,x)=>Object.assign({id:uid++,t,a,b},t==='R'?{v:100,pw:1}:t==='bat'?{v:4.5}:t==='lamp'?{vn:4.5,pn:1}:t==='sw'?{on:false}:t==='meter'?{mode:'V',blown:false}:{},x||{});
+const names=list=>{const c={},n={};for(const e of list){if(!PRE[e.t])continue;c[e.t]=(c[e.t]||0)+1;n[e.id]=PRE[e.t]+c[e.t]}return n};
+
+/* ---------- simulación CC (análisis nodal) ---------- */
+function solve(A,b){const n=b.length;for(let k=0;k<n;k++){let p=k;for(let i=k+1;i<n;i++)if(Math.abs(A[i][k])>Math.abs(A[p][k]))p=i;[A[k],A[p]]=[A[p],A[k]];[b[k],b[p]]=[b[p],b[k]];const d=A[k][k];if(Math.abs(d)<1e-30)continue;for(let i=k+1;i<n;i++){const f=A[i][k]/d;if(!f)continue;for(let j=k;j<n;j++)A[i][j]-=f*A[k][j];b[i]-=f*b[k]}}const x=new Array(n).fill(0);for(let i=n-1;i>=0;i--){let s=b[i];for(let j=i+1;j<n;j++)s-=A[i][j]*x[j];x[i]=Math.abs(A[i][i])<1e-30?0:s/A[i][i]}return x}
+function sim(list,on=true){
+ const key=p=>p[0]+','+p[1],par={};
+ const f=k=>{while(par[k]!==k){par[k]=par[par[k]];k=par[k]}return k};
+ for(const e of list){par[key(e.a)]??=key(e.a);par[key(e.b)]??=key(e.b)}
+ const idx={};let n=0;for(const k in par){const r=f(k);if(!(r in idx))idx[r]=n++}
+ const node=p=>idx[f(key(p))];
+ const run=extra=>{
+  const A=Array.from({length:n},()=>new Array(n).fill(0)),J=new Array(n).fill(0);
+  const g=(i,j,G)=>{A[i][i]+=G;A[j][j]+=G;A[i][j]-=G;A[j][i]-=G};
+  for(let i=0;i<n;i++)A[i][i]+=1e-9;
+  for(const e of list){const i=node(e.a),j=node(e.b);if(i===j)continue;
+   if(e.t==='wire'||(e.t==='sw'&&e.on))g(i,j,GW);
+   else if(e.t==='R')g(i,j,1/Math.max(e.v,1e-3));
+   else if(e.t==='lamp')g(i,j,e.pn/(e.vn*e.vn));
+   else if(e.t==='bat'){g(i,j,1/RINT);const ev=on?e.v:0;J[i]+=ev/RINT;J[j]-=ev/RINT}
+   else if(e.t==='meter'){if(e.mode==='V')g(i,j,1e-7);else if(e.mode==='A'&&!e.blown)g(i,j,20)}}
+  if(extra){J[node(extra.a)]+=extra.I;J[node(extra.b)]-=extra.I}
+  return solve(A,J)};
+ const V=n?run():[];
+ const out={el:{},warn:[],blow:[],pv:{}};
+ for(const k in par)out.pv[k]=V[idx[f(k)]]||0;
+ for(const e of list){const va=V[node(e.a)]||0,vb=V[node(e.b)]||0,u=va-vb,r={v:u};
+  if(e.t==='R'){r.i=u/e.v;r.p=u*r.i;if(Math.abs(r.p)>(e.pw||1)*1.05)out.warn.push('Una resistencia se calienta demasiado: su potencia máxima es menor que la que disipa (P = V · I).')}
+  else if(e.t==='lamp'){const G=e.pn/(e.vn*e.vn);r.i=u*G;r.p=u*r.i;r.b=r.p/e.pn;if(r.b>1.6)out.warn.push('Una lámpara recibe demasiada tensión: se fundiría. Mira su tensión nominal.')}
+  else if(e.t==='wire')r.i=u*GW;
+  else if(e.t==='bat'){r.i=((on?e.v:0)-u)/RINT;if(Math.abs(r.i)>3){r.short=1;out.short=1;out.warn.push('¡Cortocircuito! La pila se calienta: hay un camino sin receptor entre + y −. Por eso no luce nada.')}}
+  else if(e.t==='sw'){r.i=e.on?u*GW:0}
+  else if(e.t==='meter'){
+   r.i=e.mode==='V'?u*1e-7:0;
+   if(e.mode==='V')r.read=fV(u),r.val=u;
+   else if(e.mode==='A'){if(e.blown)r.read='FUS',r.val=0;else{r.val=u*20;r.i=r.val;if(Math.abs(r.val)>FUSE){out.blow.push(e.id)}r.read=fI(r.val)}}
+   else if(e.mode==='O'){
+    if(Math.abs(u)>0.005){r.read='ERR';r.err=1;r.val=NaN}
+    else{const V2=run({a:e.a,b:e.b,I:1e-3}),R=((V2[node(e.a)]||0)-(V2[node(e.b)]||0))/1e-3;r.val=R;r.read=R>2e7?'OL':fR(Math.max(R,0))}}
+   else r.read='';}
+  out.el[e.id]=r}
+ out.warn=[...new Set(out.warn)];
+ return out}
+function simulate(list,on=true){let r=sim(list,on);if(r.blow.length){for(const e of list)if(r.blow.includes(e.id))e.blown=true;r=sim(list,on);r.fuse=true}return r}
+
+/* ---------- dibujo ---------- */
+const P=p=>[M+p[0]*S,M+p[1]*S];
+let last=null;
+function draw(){
+ const list=els(),res=simulate(list,playing);last=res;flows=[];
+ const pvs=Object.values(res.pv),lo=Math.min(0,...pvs),hi=Math.max(lo+0.5,...pvs),vcol=v=>`hsl(${Math.round(230-230*Math.max(0,Math.min(1,(v-lo)/(hi-lo))))} 85% 48%)`;
+ const nm=names(list);
+ let h='';
+ for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++)h+=`<circle class="dot" cx="${M+x*S}" cy="${M+y*S}" r="2.6"/>`;
+ const cnt={};
+ for(const e of list){for(const p of [e.a,e.b]){const k=p+'';cnt[k]=(cnt[k]||0)+1}}
+ for(const e of list){
+  const [x1,y1]=P(e.a),[x2,y2]=P(e.b),L=Math.hypot(x2-x1,y2-y1),ang=Math.atan2(y2-y1,x2-x1)*180/Math.PI,r=res.el[e.id]||{};
+  const mx=(x1+x2)/2,my=(y1+y2)/2,vert=Math.abs(x2-x1)<1;
+  if(playing&&r.i!=null&&Math.abs(r.i)>2e-5){const d=(e.t==='bat'?-1:1)*(electrons?-1:1)*Math.sign(r.i);flows.push({x1,y1,dx:(x2-x1)/L,dy:(y2-y1)/L,L,sp:d*Math.min(500,Math.max(4,Math.abs(r.i)*600))})}
+  h+=`<g class="${e.id===selId?'sel':''}"><g transform="translate(${x1} ${y1}) rotate(${ang})">${body(e,L,r)}</g>`;
+  if(playing&&colors&&e.t==='wire')h+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${vcol(res.pv[e.a+''])}" stroke-width="5" stroke-linecap="round"/>`;
+  if(e.t==='meter'){const sym={V:'V',A:'A',O:'Ω',off:'–'}[e.mode];
+   h+=`<text x="${mx}" y="${my+6}" text-anchor="middle" class="lbl" font-size="17">${sym}</text>`;
+   const dx=vert?mx-92:mx-38,dy=vert?my-14:my+24,bad=r.read==='FUS'||r.read==='ERR';
+   h+=`<rect x="${dx}" y="${dy}" width="76" height="28" rx="5" fill="${bad?'#c62828':'#c9d8c5'}" stroke="#333" stroke-width="2"/><text x="${dx+70}" y="${dy+20}" text-anchor="end" font-size="15" font-weight="700" fill="${bad?'#fff':'#122'}">${r.read||'OFF'}</text>`;
+   h+=`<text x="${vert?mx+22:mx}" y="${vert?my+5:my-24}" text-anchor="${vert?'start':'middle'}" class="lbl">${nm[e.id]}</text>`;
+   const ux=(x2-x1)/L,uy=(y2-y1)/L,qx=-uy*14,qy=ux*14;h+=`<text x="${x1+ux*14+qx}" y="${y1+uy*14+qy+5}" text-anchor="middle" font-size="15" font-weight="700" fill="#d62828">+</text><text x="${x2-ux*16+qx}" y="${y2-uy*16+qy+4}" text-anchor="middle" font-size="11" font-weight="700" style="fill:var(--ink)">COM</text>`}
+  else if(e.t!=='wire'){const t=e.t==='R'?fR(e.v):e.t==='bat'?fmt(e.v,1)+' V':e.t==='lamp'?`${fmt(e.vn,1)} V ${fmt(e.pn,1)} W`:(e.on?'cerrado':'abierto');
+   const off=e.t==='lamp'||e.t==='bat'?30:22;
+   h+=`<text x="${vert?mx+off:mx}" y="${vert?my+5:my-off+4}" text-anchor="${vert?'start':'middle'}" class="lbl">${nm[e.id]} · ${t}</text>`}
+  if(r.short&&playing)h+=`<circle cx="${mx}" cy="${my}" r="30" fill="#c62828" opacity="0.35"><animate attributeName="opacity" values="0.15;0.6;0.15" dur="0.8s" repeatCount="indefinite"/></circle>`;
+  h+=`<line class="hit" data-id="${e.id}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/></g>`}
+ for(const k in cnt)if(cnt[k]>=3){const p=k.split(',').map(Number),[x,y]=P(p);h+=`<circle class="jn" cx="${x}" cy="${y}" r="5.5"/>`}
+ h+='<g id="flow"></g>';
+ if(res.short&&playing)h+=`<g pointer-events="none"><rect x="150" y="6" width="340" height="40" rx="8" fill="#c62828"/><text x="320" y="33" text-anchor="middle" font-size="20" font-weight="700" fill="#fff">⚠ ¡CORTOCIRCUITO!</text></g>`;
+ else if(!playing&&list.some(e=>e.t==='bat'))h+=`<text x="320" y="30" text-anchor="middle" class="lbl" opacity=".6" pointer-events="none">Pulsa ▶ Simular para dar corriente</text>`;
+ if(pending){const [x,y]=P(pending);h+=`<circle cx="${x}" cy="${y}" r="11" fill="none" stroke="var(--acc)" stroke-width="4"/>`}
+ svg.innerHTML=h;
+ svg.classList.toggle('nohit',!['sel','del'].includes(tool));
+ const w=[...res.warn];if(res.fuse||list.some(e=>e.t==='meter'&&e.blown))w.push('Fusible del polímetro fundido: el amperímetro se conecta en SERIE, nunca en paralelo.');
+ $('warn').innerHTML=w.map(t=>`<div class="w-bad">✗ ${t}</div>`).join('');
+ save();inspector();ohm();ctrl();}
+
+/* ---------- herramientas ---------- */
+const TOOLS=[['sel','Elegir'],['wire','Cable'],['bat','Pila'],['R','Resistencia'],['lamp','Lámpara'],['sw','Interruptor'],['meter','Polímetro'],['del','Borrar']];
+const HELP={sel:'Toca un componente para cambiar su valor. Toca un interruptor para abrirlo o cerrarlo.',del:'Toca el componente que quieres quitar.',wire:'Toca un punto y después otro para tender un cable.'};
+const helpFor=t=>HELP[t]||`Toca un punto y después otro, en línea recta y a 2 cuadros o más, para colocar: ${NAMES[t].toLowerCase()}.`;
+$('tools').innerHTML=TOOLS.map(([t,n])=>`<button data-t="${t}" aria-pressed="${t===tool}">${icon(t)}${n}</button>`).join('')+'<div class="sep"></div><button id="bUndo">↶<br>Deshacer</button><button id="bClear">Vaciar</button>';
+const say=(t,c)=>{$('msg').textContent=t;$('msg').style.color=c||''};
+function setTool(t){tool=t;pending=null;for(const b of $('tools').querySelectorAll('[data-t]'))b.setAttribute('aria-pressed',b.dataset.t===t);say(helpFor(t));draw()}
+$('tools').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;
+ if(b.dataset.t)setTool(b.dataset.t);
+ else if(b.id==='bUndo'){if(undo.length){boards[mode]=JSON.parse(undo.pop());selId=null;say('Deshecho.');draw()}else say('No hay nada que deshacer.')}
+ else if(b.id==='bClear'){if(els().length){push();boards[mode]=[];selId=null;say('Placa vacía. Puedes deshacer si te has equivocado.');draw()}}});
+
+/* ---------- colocar en la placa ---------- */
+function snap(ev){const pt=svg.createSVGPoint();pt.x=ev.clientX;pt.y=ev.clientY;const q=pt.matrixTransform(svg.getScreenCTM().inverse());const x=Math.round((q.x-M)/S),y=Math.round((q.y-M)/S);if(x<0||y<0||x>=COLS||y>=ROWS)return null;if(Math.hypot(q.x-(M+x*S),q.y-(M+y*S))>S*0.48)return null;return[x,y]}
+const eq=(p,q)=>p&&q&&p[0]===q[0]&&p[1]===q[1];
+const inside=(p,w)=>(w.a[0]===w.b[0]&&p[0]===w.a[0]&&p[1]>Math.min(w.a[1],w.b[1])&&p[1]<Math.max(w.a[1],w.b[1]))||(w.a[1]===w.b[1]&&p[1]===w.a[1]&&p[0]>Math.min(w.a[0],w.b[0])&&p[0]<Math.max(w.a[0],w.b[0]));
+function splitWires(list){let ch=true;while(ch){ch=false;for(const w of list){if(w.t!=='wire')continue;const p=list.flatMap(e=>[e.a,e.b]).find(q=>inside(q,w));if(p){const i=list.indexOf(w);list.splice(i,1,mk('wire',w.a,[...p]),mk('wire',[...p],w.b));ch=true;break}}}}
+function place(a,b){
+ const list=els();
+ if(tool==='wire'){push();
+  if(a[0]!==b[0]&&a[1]!==b[1]){const c=[b[0],a[1]];list.push(mk('wire',a,c),mk('wire',c,b))}else list.push(mk('wire',a,b));
+  splitWires(list);
+  say('Cable colocado. Sigue tocando puntos para tender más.');draw();return}
+ if(a[0]!==b[0]&&a[1]!==b[1]){say('✗ Colócalo en línea recta: horizontal o vertical.','var(--bad)');pending=null;draw();return}
+ if(Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])<2){say('✗ Deja al menos 2 cuadros entre los dos puntos.','var(--bad)');pending=null;draw();return}
+ push();const e=mk(tool,a,b);list.push(e);splitWires(list);selId=e.id;
+ say(tool==='bat'?'Pila colocada. El primer punto que tocaste es el polo +.':tool==='meter'?'Polímetro colocado. Punta roja en el primer punto, negra (COM) en el segundo.':`${NAMES[tool]} colocada. Toca otros dos puntos para poner otra.`);draw()}
+let down=null;
+svg.addEventListener('pointerdown',ev=>{
+ const hit=ev.target.closest('.hit');
+ if(hit&&(tool==='sel'||tool==='del')){const id=+hit.dataset.id,list=els(),e=list.find(x=>x.id===id);if(!e)return;
+  if(tool==='del'){push();boards[mode]=list.filter(x=>x.id!==id);if(selId===id)selId=null;say(`${NAMES[e.t]} quitado.`);draw();return}
+  if(e.t==='sw'){push();e.on=!e.on;say(e.on?'Interruptor cerrado: la corriente puede pasar.':'Interruptor abierto: el circuito queda cortado.')}
+  else say(`${NAMES[e.t]} elegido. Cambia sus valores en el panel.`);
+  selId=id;draw();return}
+ if(tool==='sel'||tool==='del'){selId=null;draw();return}
+ down=snap(ev);if(down)svg.setPointerCapture(ev.pointerId)});
+svg.addEventListener('pointercancel',()=>{down=null});
+svg.addEventListener('pointerup',ev=>{
+ if(tool==='sel'||tool==='del'||!down){down=null;return}
+ const up=snap(ev),d=down;down=null;
+ if(up&&!eq(up,d)){pending=null;place(d,up);return}
+ if(pending&&!eq(pending,d)){const a=pending;pending=null;place(a,d);return}
+ if(eq(pending,d)){pending=null;say(helpFor(tool));draw();return}
+ pending=d;say('Ahora toca el segundo punto.');draw()});
+
+/* ---------- panel de propiedades ---------- */
+const chips=(vals,cur,fmtf,attr)=>`<div class="row">${vals.map(v=>`<button class="chip" ${attr}="${v}" aria-pressed="${v===cur}">${fmtf(v)}</button>`).join('')}</div>`;
+function inspector(){
+ const list=els(),e=list.find(x=>x.id===selId),box=$('insp');
+ if(!e){box.innerHTML='';return}
+ const r=(last&&last.el[e.id])||{},nm=names(list)[e.id]||'';
+ const fld=(id,lab,v,min)=>`<div><label for="${id}">${lab}</label><input id="${id}" type="number" inputmode="decimal" min="${min}" step="any" value="${v}"></div>`;
+ let h=`<h2>${NAMES[e.t]} ${nm}</h2>`;
+ if(e.t==='R')h+=`<div class="fields">${fld('iv','Resistencia (Ω)',e.v,0.1)}${fld('ipw','Potencia máxima (W)',e.pw||1,0.01)}</div>`+chips([10,47,100,220,470,1000,4700,10000],e.v,fR,'data-v');
+ if(e.t==='bat')h+=`<div class="fields">${fld('iv','Tensión (V)',e.v,0)}</div>`+chips([1.5,4.5,9,12],e.v,v=>fmt(v,1)+' V','data-v');
+ if(e.t==='lamp')h+=`<div class="fields">${fld('ivn','Tensión nominal (V)',e.vn,0.1)}${fld('ipn','Potencia nominal (W)',e.pn,0.01)}</div>`+`<div class="row">${[[1.5,0.3],[4.5,1],[6,3],[12,5],[230,60]].map(([v,p])=>`<button class="chip" data-lv="${v}" data-lp="${p}" aria-pressed="${e.vn===v&&e.pn===p}">${fmt(v,1)} V · ${fmt(p,1)} W</button>`).join('')}</div>`;
+ if(e.t==='sw')h+=`<div class="row"><button class="btn big prim" id="bSw">${e.on?'Abrir el interruptor':'Cerrar el interruptor'}</button></div>`;
+ if(e.t==='meter')h+=`<p style="margin:4px 0">Selector:</p>`+chips(['V','A','O','off'],e.mode,v=>({V:'V ⎓',A:'A ⎓',O:'Ω',off:'OFF'})[v],'data-m')+(e.blown?`<button class="btn big prim" id="bFuse">Cambiar el fusible</button>`:'')+`<p class="hint">Punta roja (+) hacia el lado positivo, negra (COM) hacia el negativo. Si la lectura sale negativa, pulsa «Dar la vuelta».</p>`;
+ if(mode==='libre'&&playing&&e.t!=='meter'&&e.t!=='wire'&&r.v!=null)h+=`<div class="read">En este componente: <b>${fV(Math.abs(r.v))}</b>${r.i!=null?` · <b>${fI(Math.abs(r.i))}</b>`:''}${r.p!=null?` · ${fmt(Math.abs(r.p),2)} W`:''}</div>`;
+ h+=`<div class="row"><button class="btn" id="bRot">↻ Girar 90°</button><button class="btn" id="bFlip">⇄ Dar la vuelta</button><button class="btn del" id="bDel">Quitar</button></div>`;
+ box.innerHTML=h}
+function rot(e){const cx=(e.a[0]+e.b[0])/2,cy=(e.a[1]+e.b[1])/2,dx=(e.b[0]-e.a[0])/2,dy=(e.b[1]-e.a[1])/2;
+ let a=[Math.round(cx+dy),Math.round(cy-dx)],b=[Math.round(cx-dy),Math.round(cy+dx)];
+ const sx=Math.max(0,-Math.min(a[0],b[0]))-Math.max(0,Math.max(a[0],b[0])-(COLS-1)),sy=Math.max(0,-Math.min(a[1],b[1]))-Math.max(0,Math.max(a[1],b[1])-(ROWS-1));
+ e.a=[a[0]+sx,a[1]+sy];e.b=[b[0]+sx,b[1]+sy]}
+$('insp').addEventListener('change',ev=>{const e=els().find(x=>x.id===selId);if(!e)return;const v=parseFloat(String(ev.target.value).replace(',','.'));if(!(v>0)&&!(ev.target.id==='iv'&&e.t==='bat'&&v===0))return;push();
+ if(ev.target.id==='iv')e.v=v;if(ev.target.id==='ipw')e.pw=v;if(ev.target.id==='ivn')e.vn=v;if(ev.target.id==='ipn')e.pn=v;draw()});
+$('insp').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const list=els(),e=list.find(x=>x.id===selId);if(!e)return;push();
+ if(b.dataset.v)e.v=+b.dataset.v;
+ if(b.dataset.lv){e.vn=+b.dataset.lv;e.pn=+b.dataset.lp}
+ if(b.id==='bRot'){rot(e);splitWires(list);say('Girado 90°. Vuelve a unir sus extremos con cables si hace falta.')}
+ if(b.dataset.m){e.mode=b.dataset.m;e.blown=false}
+ if(b.id==='bFlip'){[e.a,e.b]=[e.b,e.a];say(e.t==='meter'?'Puntas cambiadas: la roja (+) está ahora en el otro extremo.':e.t==='bat'?'Pila girada: el + está ahora en el otro extremo.':'Componente girado 180°.')}
+ if(b.id==='bSw')e.on=!e.on;
+ if(b.id==='bFuse'){e.blown=false;say('Fusible cambiado. Revisa cómo está conectado antes de medir.')}
+ if(b.id==='bDel'){boards[mode]=list.filter(x=>x.id!==e.id);selId=null}
+ draw()});
+
+/* ---------- encendido y animación ---------- */
+function ctrl(){const b=$('bPlay');b.textContent=playing?'■  Parar':'▶  Simular';b.classList.toggle('on',playing);
+ $('bDir').textContent=electrons?'Sentido: electrones (− → +)':'Sentido: convencional (+ → −)';
+ $('bCol').textContent='Colores de tensión: '+(colors?'sí':'no');$('bCol').setAttribute('aria-pressed',colors)}
+$('bPlay').onclick=()=>{playing=!playing;say(playing?'Simulando: mira cómo circula la corriente. Cuanto más rápido van los puntos, más intensidad.':'Simulación parada.');draw()};
+$('bDir').onclick=()=>{electrons=!electrons;say(electrons?'Los electrones salen del polo − y van hacia el +.':'Sentido convencional: la corriente sale del + y vuelve al −.');draw()};
+$('bCol').onclick=()=>{colors=!colors;if(colors)say('Rojo = más tensión (cerca del +). Azul = menos tensión (cerca del −).');draw()};
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function tick(t){const g=document.getElementById('flow');if(g){let h='';if(playing)for(const f of flows){const sp=22,o=((still?0:t*f.sp/1000)%sp+sp)%sp;for(let k=o;k<f.L;k+=sp)h+=`<circle cx="${(f.x1+f.dx*k).toFixed(1)}" cy="${(f.y1+f.dy*k).toFixed(1)}" r="4" fill="${electrons?'#1e88e5':'#ffb300'}" stroke="#7a4a00" stroke-width="1"/>`}g.innerHTML=h}requestAnimationFrame(tick)}
+requestAnimationFrame(tick);
+
+/* ---------- ley de Ohm en directo ---------- */
+let ohmKey='';
+const lg=(x,a,b)=>Math.max(0,Math.min(100,(Math.log10(Math.max(x,1e-12))-a)/(b-a)*100));
+const nice=r=>{const p=10**Math.floor(Math.log10(r));return Math.round(r/p*10)/10*p};
+function ohm(){const box=$('ohm');if(!playing){box.hidden=true;ohmKey='';return}box.hidden=false;
+ const list=els(),sel=list.find(e=>e.id===selId&&(e.t==='R'||e.t==='lamp'));
+ const tg=sel||list.find(e=>e.t==='R')||list.find(e=>e.t==='lamp'),bat=list.find(e=>e.t==='bat'),nm=names(list);
+ const key=(tg?tg.id:'-')+'/'+(bat?bat.id:'-');
+ if(key!==ohmKey){ohmKey=key;
+  box.innerHTML=!tg?'<h2>Ley de Ohm en directo</h2><p>Coloca una resistencia o una lámpara para verla.</p>':
+  `<h2>Ley de Ohm en directo · ${nm[tg.id]}</h2><div class="formula"><span class="cI">I</span> = <span class="cV">V</span> ÷ <span class="cR">R</span></div>
+  <div class="formula num"><b class="cI" id="oI"></b> = <b class="cV" id="oV"></b> ÷ <b class="cR" id="oR"></b></div>
+  <p>Tensión en ${nm[tg.id]}</p><div class="bar"><i id="bV" style="background:#c62828"></i></div>
+  <p>Resistencia</p><div class="bar"><i id="bR" style="background:#1565c0"></i></div>
+  <p>Intensidad de corriente</p><div class="bar"><i id="bI" style="background:#e07b00"></i></div>
+  ${bat?`<label for="sV">Tensión de la pila ${nm[bat.id]}: <span id="lV"></span></label><input type="range" id="sV" min="0" max="24" step="0.5">`:''}
+  ${tg.t==='R'?`<label for="sR">Resistencia ${nm[tg.id]}: <span id="lR"></span></label><input type="range" id="sR" min="0" max="300" step="1">`:''}
+  <p class="hint">Sube la tensión: la corriente aumenta. Sube la resistencia: la corriente disminuye.</p>`}
+ if(!tg)return;const r=(last&&last.el[tg.id])||{},Rv=tg.t==='R'?tg.v:tg.vn*tg.vn/tg.pn,V=Math.abs(r.v||0),I=Math.abs(r.i||0);
+ $('oI').textContent=fI(I);$('oV').textContent=fV(V);$('oR').textContent=fR(Rv);
+ $('bV').style.width=Math.min(100,V/24*100)+'%';$('bR').style.width=lg(Rv,1,4)+'%';$('bI').style.width=(I<1e-4?0:lg(I,-3,0))+'%';
+ if(bat){$('lV').textContent=fmt(bat.v,1)+' V';if(document.activeElement!==$('sV'))$('sV').value=bat.v}
+ if(tg.t==='R'){$('lR').textContent=fR(tg.v);if(document.activeElement!==$('sR'))$('sR').value=Math.round(100*Math.log10(tg.v/10))}}
+$('ohm').addEventListener('pointerdown',ev=>{if(ev.target.type==='range')push()});
+$('ohm').addEventListener('keydown',ev=>{if(ev.target.type==='range')push()});
+$('ohm').addEventListener('input',ev=>{const list=els(),[t,b]=ohmKey.split('/'),tg=list.find(e=>e.id==t),bat=list.find(e=>e.id==b);
+ if(ev.target.id==='sV'&&bat)bat.v=+ev.target.value;
+ if(ev.target.id==='sR'&&tg)tg.v=nice(10*10**(ev.target.value/100));draw()});
+
+/* ---------- retos ---------- */
+const loop=(x)=>[mk('bat',[2,3],[2,7],x),mk('wire',[2,3],[6,3]),mk('wire',[2,7],[12,7]),mk('wire',[12,3],[12,7])];
+const lit=(r,e)=>(r.el[e.id]||{}).b||0;
+const meters=(l,m)=>l.filter(e=>e.t==='meter'&&(!m||e.mode===m));
+const RETOS=[
+ {t:'Enciende la lámpara',txt:'Monta un circuito con <b>pila de 4,5 V</b>, <b>interruptor</b> y <b>lámpara</b>. Al cerrar el interruptor la lámpara se enciende; al abrirlo, se apaga.',
+  init:()=>[],
+  check(l){const L=l.filter(e=>e.t==='lamp'),sw=l.filter(e=>e.t==='sw');if(!l.some(e=>e.t==='bat'))return[0,'Falta la pila.'];if(!L.length)return[0,'Falta la lámpara.'];if(!sw.length)return[0,'Falta el interruptor.'];
+   const r=simulate(l);if(r.warn.length)return[0,'Hay un problema: '+r.warn[0]];if(!L.some(e=>lit(r,e)>0.5))return[0,sw.some(s=>!s.on)?'La lámpara no luce. ¿Has cerrado el interruptor? Tócalo con la flecha.':'La lámpara no luce: el circuito no está cerrado. Sigue el camino desde + hasta −.'];
+   const off=JSON.parse(JSON.stringify(l));off.forEach(e=>{if(e.t==='sw')e.on=false});const r2=simulate(off);if(L.some(e=>lit(r2,e)>0.05))return[0,'La lámpara luce aunque abras el interruptor: el interruptor tiene que ir en SERIE con la lámpara.'];
+   return[1,'¡Correcto! El interruptor abre y cierra el circuito.']}},
+ {t:'Mide la tensión de la pila',txt:'Coloca el <b>polímetro</b> en <b>V</b> para medir la tensión de la pila. Recuerda: el voltímetro va en <b>paralelo</b> y la punta roja al <b>+</b>.',
+  init:()=>[...loop({v:9}),mk('lamp',[6,3],[9,3],{vn:9,pn:2}),mk('wire',[9,3],[12,3])],
+  check(l){const m=meters(l);if(!m.length)return[0,'Coloca el polímetro.'];const r=simulate(l),bat=l.find(e=>e.t==='bat');if(!bat)return[0,'No quites la pila.'];
+   if(m.some(e=>e.blown))return[0,'Has fundido el fusible: estabas en A. Para tensión, el selector va en V.'];
+   const v=m.filter(e=>e.mode==='V');if(!v.length)return[0,'Pon el selector del polímetro en V.'];
+   for(const e of v){const x=r.el[e.id].val;if(Math.abs(Math.abs(x)-bat.v)<0.05*bat.v)return x>0?[1,`¡Correcto! La pila da ${fV(x)}.`]:[0,'La lectura sale en negativo: cambia las puntas (roja al +).']}
+   return[0,'El polímetro no mide la pila. Pon una punta en cada polo de la pila, en paralelo.']}},
+ {t:'Mide la corriente',txt:'Mide la <b>corriente</b> que pasa por la lámpara. El amperímetro va en <b>serie</b>: quita un cable, y el polímetro en <b>A</b> ocupa su hueco.',
+  init:()=>[...loop(),mk('lamp',[6,3],[9,3]),mk('wire',[9,3],[12,3])],
+  check(l){const m=meters(l);if(!m.length)return[0,'Coloca el polímetro.'];if(m.some(e=>e.blown))return[0,'Has fundido el fusible: pusiste el amperímetro en paralelo. Va en SERIE.'];
+   const a=m.filter(e=>e.mode==='A');if(!a.length)return[0,'Para medir corriente, el selector va en A.'];const r=simulate(l),L=l.find(e=>e.t==='lamp');if(!L)return[0,'No quites la lámpara.'];
+   const il=r.el[L.id].i;if(lit(r,L)<0.5)return[0,'La lámpara no luce: has dejado el circuito abierto. El amperímetro tiene que cerrar el hueco.'];
+   for(const e of a){const x=r.el[e.id].val;if(Math.abs(Math.abs(x)-Math.abs(il))<0.05*Math.abs(il))return x>0?[1,`¡Correcto! Por la lámpara pasan ${fI(x)}.`]:[0,'Sale en negativo: cambia las puntas del amperímetro.']}
+   return[0,'El amperímetro no está en serie con la lámpara.']}},
+ {t:'Mide una resistencia',txt:'Mide el valor de <b>R1</b> con el polímetro en <b>Ω</b>. Ojo: <b>nunca midas resistencia con tensión</b>. Primero quita la pila.',
+  init:()=>[...loop({v:9}),mk('R',[6,3],[10,3],{v:470}),mk('wire',[10,3],[12,3])],
+  check(l){const m=meters(l,'O'),R=l.find(e=>e.t==='R');if(!R)return[0,'No quites R1.'];if(!m.length)return[0,meters(l).length?'Pon el selector en Ω.':'Coloca el polímetro.'];
+   const r=simulate(l);if(m.some(e=>r.el[e.id].err))return[0,'¡ERR! Estás midiendo resistencia con tensión. Quita la pila primero.'];
+   for(const e of m){const x=r.el[e.id].val;if(Math.abs(x-R.v)<0.02*R.v)return[1,`¡Correcto! R1 mide ${fR(x)}.`]}
+   return[0,'El polímetro no está conectado a los dos extremos de R1.']}},
+ {t:'Ley de Ohm: 90 mA',txt:'Con una <b>pila de 9 V</b>, consigue que circulen <b>90 mA</b>. Calcula R = V ÷ I, colócala y compruébalo con el <b>amperímetro</b>.',
+  init:()=>[mk('bat',[2,3],[2,7],{v:9})],
+  check(l){if(!l.some(e=>e.t==='R'))return[0,'Coloca una resistencia. Pista: R = 9 V ÷ 0,09 A.'];const a=meters(l,'A');if(meters(l).some(e=>e.blown))return[0,'Fusible fundido: el amperímetro va en serie.'];if(!a.length)return[0,'Mide con el polímetro en A, en serie.'];
+   const r=simulate(l);for(const e of a){const x=Math.abs(r.el[e.id].val);if(Math.abs(x-0.09)<0.0045)return[1,`¡Correcto! Mides ${fI(x)}: R = 9 V ÷ 0,09 A = 100 Ω.`];if(x>0.001)return[0,`Mides ${fI(x)}. Revisa el cálculo: R = V ÷ I = 9 ÷ 0,09.`]}
+   return[0,'El amperímetro marca 0: el circuito no está cerrado.']}},
+ {t:'Dos lámparas en paralelo',txt:'Conecta <b>L1</b> y <b>L2</b> en <b>paralelo</b> a la pila: las dos tienen que brillar al máximo.',
+  init:()=>[mk('bat',[2,3],[2,7]),mk('lamp',[6,2],[9,2]),mk('lamp',[6,8],[9,8])],
+  check(l){const L=l.filter(e=>e.t==='lamp');if(L.length<2)return[0,'Necesitas las dos lámparas.'];const r=simulate(l);if(r.warn.length)return[0,r.warn[0]];
+   const b=L.map(e=>lit(r,e));if(b.every(x=>x>0.85))return[1,'¡Correcto! En paralelo, cada lámpara recibe toda la tensión de la pila.'];
+   if(b.every(x=>x>0.1))return[0,'Lucen poco: están en SERIE y se reparten la tensión. Conecta cada lámpara directamente a los dos polos.'];
+   return[0,'Alguna lámpara no luce. Cada una debe tener su propio camino de + a −.']}}];
+let cur=0;
+function loadReto(i,reset){cur=i;const k='r'+i;if(reset||!boards[k]){boards[k]=RETOS[i].init()}mode=k;undo=[];selId=null;pending=null;renderReto();draw()}
+function renderReto(res){const R=RETOS[cur];$('retoCard').innerHTML=`<div class="retos"><b>Retos:</b>${RETOS.map((x,i)=>`<button class="st ${done[i]?'done':''}" data-r="${i}" aria-pressed="${i===cur}" title="${x.t}">${done[i]?'✓':i+1}</button>`).join('')}</div>
+ <h2 style="margin-top:10px">Reto ${cur+1}: ${R.t}</h2><p id="enun">${R.txt}</p>
+ <div class="row"><button class="btn big prim" id="bChk">Comprobar</button><button class="btn big" id="bRst">Empezar de nuevo</button></div>${res?`<div class="res ${res[0]?'ok':'no'}">${res[0]?'✓':'✗'} ${res[1]}</div>`:''}`}
+$('retoCard').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;
+ if(b.dataset.r)loadReto(+b.dataset.r);
+ else if(b.id==='bRst')loadReto(cur,true);
+ else if(b.id==='bChk'){playing=true;draw();const res=RETOS[cur].check(JSON.parse(JSON.stringify(els())));if(res[0]){done[cur]=1;try{localStorage.setItem('lab-eee-retos',JSON.stringify(done))}catch(e){}}renderReto(res)}});
+function setMode(m){$('tLibre').setAttribute('aria-pressed',m==='libre');$('tRetos').setAttribute('aria-pressed',m!=='libre');$('retoCard').hidden=m==='libre';
+ if(m==='libre'){mode='libre';undo=[];selId=null;pending=null;draw()}else loadReto(cur)}
+$('tLibre').onclick=()=>setMode('libre');$('tRetos').onclick=()=>setMode('retos');
+say(helpFor(tool));draw();
+window.__lab={sim,simulate,mk,boards,RETOS};
+}
+</script>
+</body>
+</html>
